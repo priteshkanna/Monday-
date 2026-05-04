@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Action Items Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --surface2: #F0EEE9;
+    --border: rgba(0,0,0,0.08);
+    --border-md: rgba(0,0,0,0.13);
+    --text: #1A1917;
+    --text-2: #6B6963;
+    --text-3: #9E9B95;
+    --blue: #185FA5; --blue-bg: #E6F1FB; --blue-light: #B5D4F4;
+    --green: #2D6A1F; --green-bg: #EAF3DE; --green-light: #C0DD97;
+    --red: #A32D2D; --red-bg: #FCEBEB; --red-light: #F7C1C1;
+    --amber: #854F0B; --amber-bg: #FAEEDA; --amber-light: #FAC775;
+    --gray: #5F5E5A; --gray-bg: #F1EFE8;
+    --goal1: #185FA5; --goal2: #0F6E56; --goal3: #854F0B;
+    --radius: 10px; --radius-sm: 6px;
+    --bar-h: 20px; --row-h: 42px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem;
+    font-size: 14px;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.75rem; flex-wrap: wrap; gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 8px; }
+  .logo-mark { width: 28px; height: 28px; border-radius: 6px; background: var(--goal1); display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 16px; height: 16px; fill: white; }
+  .logo-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .sep { width: 1px; height: 20px; background: var(--border-md); }
+  .page-title { font-size: 15px; font-weight: 500; color: var(--text-2); }
+  .sync-badge { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: var(--green-bg); color: var(--green); font-weight: 500; border: 0.5px solid var(--green-light); }
+
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-btn {
+    font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    padding: 5px 12px; border-radius: 99px; cursor: pointer; transition: all .15s;
+    background: var(--surface); border: 0.5px solid var(--border-md); color: var(--text-2);
+  }
+  .filter-btn:hover { border-color: var(--text-3); color: var(--text); }
+  .filter-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+  /* ── Summary cards ── */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px; margin-bottom: 1.5rem;
+  }
+  .scard {
+    background: var(--surface); border-radius: var(--radius);
+    border: 0.5px solid var(--border); padding: .9rem 1.1rem;
+    transition: box-shadow .15s;
+  }
+  .scard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.07); }
+  .scard-label { font-size: 11px; color: var(--text-3); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .scard-val { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
+  .scard-sub { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 11px; font-weight: 600; color: var(--text-3);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px;
+  }
+
+  /* ── Tree ── */
+  .tree-wrap {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem;
+  }
+  .goal-row {
+    display: flex; align-items: center; gap: 10px; padding: 11px 16px;
+    background: var(--surface2); border-bottom: 0.5px solid var(--border);
+    cursor: pointer; user-select: none; transition: background .12s;
+  }
+  .goal-row:hover { background: #ECEAE4; }
+  .goal-accent { width: 3px; height: 20px; border-radius: 2px; flex-shrink: 0; }
+  .goal-name { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+  .goal-count { font-size: 11px; color: var(--text-3); font-family: 'DM Mono', monospace; }
+  .goal-chev { font-size: 9px; color: var(--text-3); transition: transform .2s; }
+  .goal-chev.open { transform: rotate(90deg); }
+  .child-items { display: none; }
+  .child-items.open { display: block; }
+  .child-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px 8px 34px; border-bottom: 0.5px solid var(--border);
+    cursor: default; transition: background .1s;
+  }
+  .child-row:last-child { border-bottom: none; }
+  .child-row:hover { background: var(--surface2); }
+  .child-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .child-name { font-size: 12.5px; color: var(--text); flex: 1; }
+  .status-pill {
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 99px; flex-shrink: 0; white-space: nowrap;
+  }
+  .s-done  { background: var(--green-bg);  color: var(--green); }
+  .s-prog  { background: var(--blue-bg);   color: var(--blue); }
+  .s-block { background: var(--red-bg);    color: var(--red); }
+  .s-todo  { background: var(--gray-bg);   color: var(--gray); }
+  .pri-tag { font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; }
+  .p-high { background: #FAECE7; color: #993C1D; }
+  .p-med  { background: var(--amber-bg); color: var(--amber); }
+  .p-low  { background: var(--green-bg); color: var(--green); }
+
+  /* ── Gantt ── */
+  .gantt-wrap {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 1rem;
+  }
+  .gantt-scroll { overflow-x: auto; }
+  .gantt-table { min-width: 700px; width: 100%; border-collapse: collapse; }
+  .gantt-head { background: var(--surface2); border-bottom: 0.5px solid var(--border-md); }
+  .gh-label {
+    font-size: 11px; color: var(--text-3); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+    padding: 9px 12px; border-right: 0.5px solid var(--border); white-space: nowrap; text-align: left;
+  }
+  .gantt-row { border-bottom: 0.5px solid var(--border); transition: background .1s; }
+  .gantt-row:last-child { border-bottom: none; }
+  .gantt-row:hover td { background: var(--surface2); }
+  .goal-sep-row td {
+    padding: 6px 12px 5px 16px; font-size: 11px; font-weight: 600;
+    background: var(--surface2); border-bottom: 0.5px solid var(--border);
+    letter-spacing: .03em;
+  }
+  .gr-name {
+    font-size: 12.5px; color: var(--text); padding: 0 12px;
+    white-space: nowrap; width: 200px; max-width: 200px;
+    border-right: 0.5px solid var(--border); vertical-align: middle;
+  }
+  .gr-owner {
+    font-size: 11px; color: var(--text-2); padding: 0 10px;
+    width: 72px; border-right: 0.5px solid var(--border);
+    vertical-align: middle; text-align: center;
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; color: var(--blue);
+    background: var(--blue-bg); border: 0.5px solid var(--blue-light);
+  }
+  .gr-cell { height: var(--row-h); padding: 0; position: relative; width: 74px; border-right: 0.5px solid var(--border); }
+  .bar-outer {
+    position: absolute; top: 10px; height: var(--bar-h);
+    border-radius: 4px; display: flex; align-items: center; overflow: hidden;
+    z-index: 1;
+  }
+  .bar-fill { height: 100%; border-radius: 4px 0 0 4px; }
+  .bar-label {
+    position: absolute; left: 7px; font-size: 10px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; pointer-events: none;
+  }
+  .today-marker {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background: #E24B4A; opacity: .75; z-index: 2; pointer-events: none;
+  }
+
+  /* ── Legend ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 4px; }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-3); }
+  .leg-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 2rem; padding-top: 1rem;
+    border-top: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .footer-note { font-size: 11px; color: var(--text-3); }
+  .footer-date { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-3); }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      </div>
+      <span class="logo-name">Action items</span>
+    </div>
+    <div class="sep"></div>
+    <span class="page-title">Backlog &amp; roadmap</span>
+    <span class="sync-badge">● Live</span>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" onclick="filterStatus('all',this)">All</button>
+    <button class="filter-btn" onclick="filterStatus('In Progress',this)">In progress</button>
+    <button class="filter-btn" onclick="filterStatus('Blocked',this)">Blocked</button>
+    <button class="filter-btn" onclick="filterStatus('Todo',this)">To do</button>
+    <button class="filter-btn" onclick="filterStatus('Done',this)">Done</button>
+  </div>
+</div>
+
+<!-- Summary cards -->
+<div class="summary-grid">
+  <div class="scard"><div class="scard-label">Total items</div><div class="scard-val" id="sc-total">12</div><div class="scard-sub">across 3 goals</div></div>
+  <div class="scard"><div class="scard-label">In progress</div><div class="scard-val" id="sc-prog" style="color:var(--blue)">4</div><div class="scard-sub">active this week</div></div>
+  <div class="scard"><div class="scard-label">Blocked</div><div class="scard-val" id="sc-block" style="color:var(--red)">2</div><div class="scard-sub">need attention</div></div>
+  <div class="scard"><div class="scard-label">Done</div><div class="scard-val" id="sc-done" style="color:var(--green)">3</div><div class="scard-sub">this quarter</div></div>
+  <div class="scard"><div class="scard-label">High priority</div><div class="scard-val" id="sc-high">5</div><div class="scard-sub">items flagged</div></div>
+</div>
+
+<!-- Strategic hierarchy -->
+<div class="section-label">Strategic hierarchy — connected to higher-level plan</div>
+<div class="tree-wrap" id="tree"></div>
+
+<!-- Gantt -->
+<div class="section-label">Gantt timeline — May to Oct 2026</div>
+<div class="gantt-wrap">
+  <div class="gantt-scroll">
+    <table class="gantt-table" id="gantt-table">
+      <thead class="gantt-head">
+        <tr>
+          <th class="gh-label" style="text-align:left">Action item</th>
+          <th class="gh-label" style="text-align:center">Owner</th>
+          <th class="gh-label">May</th>
+          <th class="gh-label">Jun</th>
+          <th class="gh-label">Jul</th>
+          <th class="gh-label">Aug</th>
+          <th class="gh-label">Sep</th>
+          <th class="gh-label">Oct</th>
+        </tr>
+      </thead>
+      <tbody id="gantt-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-swatch" style="background:var(--blue)"></div>In progress</div>
+  <div class="leg-item"><div class="leg-swatch" style="background:var(--green)"></div>Done</div>
+  <div class="leg-item"><div class="leg-swatch" style="background:var(--red)"></div>Blocked</div>
+  <div class="leg-item"><div class="leg-swatch" style="background:var(--gray)"></div>To do</div>
+  <div class="leg-item"><div class="leg-swatch" style="background:#E24B4A;opacity:.7"></div>Today (May 4)</div>
+</div>
+
+<div class="footer">
+  <span class="footer-note">Replace sample data in the &lt;script&gt; block with your Monday.com board items</span>
+  <span class="footer-date">Generated May 4, 2026</span>
+</div>
+
+<script>
+const GOALS = [
+  { id:'g1', name:'Improve product reliability', color:'#185FA5', items:[
+    { id:'i1',  name:'Fix auth session timeout bug',     owner:'Priya',  status:'Done',        pri:'High', start:0, end:1 },
+    { id:'i2',  name:'Load test payment gateway',        owner:'Rahul',  status:'In Progress', pri:'High', start:0, end:2 },
+    { id:'i3',  name:'Set up error monitoring (Sentry)', owner:'Leila',  status:'In Progress', pri:'Med',  start:1, end:3 },
+    { id:'i4',  name:'Reduce API p99 latency',           owner:'Priya',  status:'Todo',        pri:'High', start:2, end:4 },
+  ]},
+  { id:'g2', name:'Scale engineering team', color:'#0F6E56', items:[
+    { id:'i5',  name:'Finalise Q3 hiring plan',          owner:'Sam',    status:'Done',        pri:'High', start:0, end:1 },
+    { id:'i6',  name:'Update onboarding runbook',        owner:'Leila',  status:'In Progress', pri:'Med',  start:1, end:3 },
+    { id:'i7',  name:'Set up interview panel',           owner:'Sam',    status:'Blocked',     pri:'High', start:2, end:3 },
+    { id:'i8',  name:'Define IC levelling framework',    owner:'Rahul',  status:'Todo',        pri:'Med',  start:3, end:5 },
+  ]},
+  { id:'g3', name:'Launch new customer portal', color:'#854F0B', items:[
+    { id:'i9',  name:'Finalise UX wireframes',           owner:'Nina',   status:'Done',        pri:'High', start:0, end:2 },
+    { id:'i10', name:'Backend API design review',        owner:'Rahul',  status:'Blocked',     pri:'High', start:1, end:2 },
+    { id:'i11', name:'Build auth + profile screens',     owner:'Nina',   status:'In Progress', pri:'Med',  start:2, end:4 },
+    { id:'i12', name:'Internal beta launch',             owner:'Priya',  status:'Todo',        pri:'Low',  start:4, end:5 },
+  ]},
+];
+
+const STATUS_CLASS = { 'Done':'s-done','In Progress':'s-prog','Blocked':'s-block','Todo':'s-todo' };
+const STATUS_COLOR = { 'Done':'#2D6A1F','In Progress':'#185FA5','Blocked':'#A32D2D','Todo':'#5F5E5A' };
+const BAR_BG       = { 'Done':'#EAF3DE','In Progress':'#E6F1FB','Blocked':'#FCEBEB','Todo':'#F1EFE8' };
+const BAR_FILL     = { 'Done':'#C0DD97','In Progress':'#B5D4F4','Blocked':'#F7C1C1','Todo':'#D3D1C7' };
+const PRI_CLASS    = { 'High':'p-high','Med':'p-med','Low':'p-low' };
+const PROG        = { 'Done':100,'In Progress':55,'Blocked':25,'Todo':0 };
+const MONTHS = ['May','Jun','Jul','Aug','Sep','Oct'];
+const COL_W = 74;
+const TODAY_MONTH = 0; // May = index 0
+const TODAY_FRAC  = 4/31; // May 4
+
+let activeFilter = 'all';
+function allItems(){ return GOALS.flatMap(g=>g.items); }
+
+function buildSummary(items){
+  document.getElementById('sc-total').textContent = items.length;
+  document.getElementById('sc-prog').textContent  = items.filter(i=>i.status==='In Progress').length;
+  document.getElementById('sc-block').textContent = items.filter(i=>i.status==='Blocked').length;
+  document.getElementById('sc-done').textContent  = items.filter(i=>i.status==='Done').length;
+  document.getElementById('sc-high').textContent  = items.filter(i=>i.pri==='High').length;
+}
+
+function buildTree(filter){
+  const tree = document.getElementById('tree');
+  tree.innerHTML = '';
+  GOALS.forEach((g,gi)=>{
+    const filtered = filter==='all' ? g.items : g.items.filter(i=>i.status===filter);
+    const wrap = document.createElement('div');
+    const goal = document.createElement('div');
+    goal.className='goal-row';
+    goal.innerHTML=`<div class="goal-accent" style="background:${g.color}"></div>
+      <span class="goal-name">${g.name}</span>
+      <span class="goal-count">${filtered.length} item${filtered.length!==1?'s':''}</span>
+      <span class="goal-chev open" id="chev-${gi}">▶</span>`;
+    goal.onclick=()=>{
+      document.getElementById('kids-'+gi).classList.toggle('open');
+      document.getElementById('chev-'+gi).classList.toggle('open');
+    };
+    wrap.appendChild(goal);
+    const kids = document.createElement('div');
+    kids.className='child-items open'; kids.id='kids-'+gi;
+    filtered.forEach(item=>{
+      const row=document.createElement('div');
+      row.className='child-row';
+      row.innerHTML=`<div class="child-dot" style="background:${STATUS_COLOR[item.status]}"></div>
+        <span class="child-name">${item.name}</span>
+        <span class="pri-tag ${PRI_CLASS[item.pri]}">${item.pri}</span>
+        <span style="width:6px"></span>
+        <span class="status-pill ${STATUS_CLASS[item.status]}">${item.status}</span>`;
+      kids.appendChild(row);
+    });
+    wrap.appendChild(kids);
+    if(gi < GOALS.length-1) wrap.style.borderBottom='0.5px solid var(--border)';
+    tree.appendChild(wrap);
+  });
+}
+
+function buildGantt(filter){
+  const tbody=document.getElementById('gantt-body');
+  tbody.innerHTML='';
+  GOALS.forEach(g=>{
+    const filtered=filter==='all'?g.items:g.items.filter(i=>i.status===filter);
+    if(!filtered.length) return;
+    const sep=document.createElement('tr');
+    sep.className='goal-sep-row';
+    sep.innerHTML=`<td colspan="8" style="color:${g.color}">▸ ${g.name}</td>`;
+    tbody.appendChild(sep);
+    filtered.forEach(item=>{
+      const tr=document.createElement('tr');
+      tr.className='gantt-row';
+      // Name
+      const nameTd=document.createElement('td');
+      nameTd.className='gr-name';
+      nameTd.style.height='42px';
+      nameTd.innerHTML=`<div style="display:flex;align-items:center;gap:7px;padding:10px 0">
+        <div style="width:6px;height:6px;border-radius:50%;background:${STATUS_COLOR[item.status]};flex-shrink:0"></div>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.name}</span>
+      </div>`;
+      tr.appendChild(nameTd);
+      // Owner
+      const ownerTd=document.createElement('td');
+      ownerTd.className='gr-owner';
+      ownerTd.innerHTML=`<div class="avatar">${item.owner[0]}</div>`;
+      tr.appendChild(ownerTd);
+      // Month cells
+      MONTHS.forEach((m,mi)=>{
+        const td=document.createElement('td');
+        td.className='gr-cell';
+        // Today marker
+        if(mi===TODAY_MONTH){
+          const marker=document.createElement('div');
+          marker.className='today-marker';
+          marker.style.left=Math.round(TODAY_FRAC*COL_W)+'px';
+          td.appendChild(marker);
+        }
+        // Bar
+        if(mi>=item.start && mi<item.end && mi===item.start){
+          const span=item.end-item.start;
+          const barW=span*COL_W-6;
+          const bar=document.createElement('div');
+          bar.className='bar-outer';
+          bar.style.left='3px';
+          bar.style.width=barW+'px';
+          bar.style.background=BAR_BG[item.status];
+          bar.style.border=`0.5px solid ${STATUS_COLOR[item.status]}35`;
+          const fill=document.createElement('div');
+          fill.className='bar-fill';
+          fill.style.width=PROG[item.status]+'%';
+          fill.style.background=BAR_FILL[item.status];
+          bar.appendChild(fill);
+          if(span>1){
+            const lbl=document.createElement('div');
+            lbl.className='bar-label';
+            lbl.style.color=STATUS_COLOR[item.status];
+            lbl.textContent=item.name.length>24?item.name.slice(0,24)+'…':item.name;
+            bar.appendChild(lbl);
+          }
+          td.appendChild(bar);
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function filterStatus(status,btn){
+  activeFilter=status;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const items=status==='all'?allItems():allItems().filter(i=>i.status===status);
+  buildSummary(items);
+  buildTree(status);
+  buildGantt(status);
+}
+
+buildSummary(allItems());
+buildTree('all');
+buildGantt('all');
+</script>
+</body>
+</html>
